@@ -46,7 +46,7 @@ func makeNetwork(conf *config.Config, version string) (mtglib.Network, error) {
 		return nil, fmt.Errorf("cannot create DNS resolver: %w", err)
 	}
 
-	base := network.New(
+	base := network.NewWithTCPNotSentLowat(
 		resolver,
 		"",
 		conf.Network.Timeout.TCP.Get(0),
@@ -329,6 +329,9 @@ func runProxy(conf *config.Config, version string) error { //nolint: funlen, cyc
 		DoppelGangerEach:    conf.Defense.Doppelganger.UpdateEach.Get(mtglib.DoppelGangerEach),
 		DoppelGangerDRS:     conf.Defense.Doppelganger.DRS.Get(false),
 		ServerHelloMSS:      serverHelloMSS,
+
+		PendingHandshakesPerIP:  conf.Defense.PendingHandshakes.MaxPerIP.Get(0),
+		PendingHandshakesDryRun: conf.Defense.PendingHandshakes.DryRun.Get(false),
 	}
 
 	proxy, err := mtglib.NewProxy(opts)
