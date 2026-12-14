@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net"
 	"strconv"
@@ -56,6 +57,12 @@ type Proxy struct {
 	allowlist       IPBlocklist
 	eventStream     EventStream
 	logger          Logger
+
+	// serverHelloMSS > 0 splits the beginning of the FakeTLS server response:
+	// the first serverHelloMSSBytes bytes, or the ServerHello record if it is
+	// 0 (see server_hello_mss.go).
+	serverHelloMSS      int
+	serverHelloMSSBytes int
 }
 
 // DomainFrontingAddress returns a host:port pair for a fronting domain.
@@ -79,7 +86,9 @@ func (p *Proxy) ServeConn(conn essentials.Conn) {
 	ctx := newStreamContext(p.ctx, p.logger, conn)
 	defer ctx.Close()
 
-	if err := ctx.clientConn.SetDeadline(time.Now().Add(p.handshakeTimeout)); err != nil {
+	handshakeDeadline := time.Now().Add(p.handshakeTimeout)
+
+	if err := ctx.clientConn.SetDeadline(handshakeDeadline); err != nil {
 		ctx.logger.WarningError("cannot set handshake timeout", err)
 		return
 	}
@@ -122,7 +131,7 @@ func (p *Proxy) ServeConn(conn essentials.Conn) {
 		ctx.releasePendingHandshake = release
 	}
 
-	if !p.doFakeTLSHandshake(ctx) {
+	if !p.doFakeTLSHandshake(ctx, handshakeDeadline) {
 		return
 	}
 
@@ -224,7 +233,7 @@ func (p *Proxy) Shutdown() {
 	p.blocklist.Shutdown()
 }
 
-func (p *Proxy) doFakeTLSHandshake(ctx *streamContext) bool {
+func (p *Proxy) doFakeTLSHandshake(ctx *streamContext, handshakeDeadline time.Time) bool {
 	rewind := newConnRewind(ctx.clientConn)
 
 	clientHello, err := fake.ReadClientHello(
@@ -249,7 +258,22 @@ func (p *Proxy) doFakeTLSHandshake(ctx *streamContext) bool {
 	gangerNoise := p.doppelGanger.NoiseParams()
 	noiseParams := fake.NoiseParams{Mean: gangerNoise.Mean, Jitter: gangerNoise.Jitter}
 
-	if err := fake.SendServerHello(ctx.clientConn, p.secret.Key[:], clientHello, noiseParams); err != nil {
+	// The ServerHello is the only server response in the FakeTLS handshake,
+	// and that is what DPI looks at. With client-mss its beginning leaves in
+	// small segments; the rest of the session is not affected. Waiting for a full
+	// send buffer is bounded by the same handshake deadline as the socket, so
+	// a client that does not read cannot hold the stream longer.
+	var helloWriter io.Writer = ctx.clientConn
+	if p.serverHelloMSS > 0 {
+		helloWriter = fragmentedWriter{
+			conn:     ctx.clientConn,
+			mss:      p.serverHelloMSS,
+			prefix:   p.serverHelloMSSBytes,
+			deadline: handshakeDeadline,
+		}
+	}
+
+	if err := fake.SendServerHello(helloWriter, p.secret.Key[:], clientHello, noiseParams); err != nil {
 		p.logger.InfoError("cannot send welcome packet", err)
 		return false
 	}
@@ -414,6 +438,8 @@ func NewProxy(opts ProxyOpts) (*Proxy, error) {
 		tolerateTimeSkewness:     opts.getTolerateTimeSkewness(),
 		idleTimeout:              opts.getIdleTimeout(),
 		handshakeTimeout:         opts.getHandshakeTimeout(),
+		serverHelloMSS:           opts.ServerHelloMSS,
+		serverHelloMSSBytes:      opts.ServerHelloMSSBytes,
 		allowFallbackOnUnknownDC: opts.AllowFallbackOnUnknownDC,
 		pendingHandshakes:        newPendingHandshakes(),
 		pendingHandshakesPerIP:   uint32(min(opts.PendingHandshakesPerIP, math.MaxUint32)), //nolint: gosec
