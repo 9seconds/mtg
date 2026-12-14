@@ -178,6 +178,13 @@ type ProxyOpts struct {
 	// DoppelGangerDRS defines if TLS Dynamic Record Sizing is active.
 	DoppelGangerDRS bool
 
+	// ServerHelloMSS > 0 sends the FakeTLS ServerHello to the client in
+	// segments with a payload as at MSS = ServerHelloMSS (Linux only); the rest
+	// of the connection uses the regular MSS. 0 disables it.
+	//
+	// This is an optional setting.
+	ServerHelloMSS int
+
 	// PendingHandshakesPerIP limits concurrent unauthenticated handshakes from
 	// one client IP. A slot is released as soon as the secret is verified or
 	// the connection goes to the fronting domain, so authenticated sessions are
