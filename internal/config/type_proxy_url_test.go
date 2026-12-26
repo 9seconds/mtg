@@ -3,6 +3,7 @@ package config_test
 import (
 	"encoding/json"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/9seconds/mtg/v2/internal/config"
@@ -93,4 +94,33 @@ func (suite *ProxyURLTestSuite) TestGet() {
 func TestTypeProxyURL(t *testing.T) {
 	t.Parallel()
 	suite.Run(t, &ProxyURLTestSuite{})
+}
+
+func TestProxyURLInvalidInput(t *testing.T) {
+	for _, raw := range []string{
+		"socks5://example:placeholder@localhost:bad",
+		"socks5:example:placeholder",
+		"placeholder://localhost",
+	} {
+		var proxy config.TypeProxyURL
+		err := proxy.Set(raw)
+		if err == nil || strings.Contains(err.Error(), "placeholder") {
+			t.Error("expected a parse error without the supplied credentials")
+		}
+	}
+}
+
+func TestProxyURLEndpoint(t *testing.T) {
+	var proxy config.TypeProxyURL
+	if proxy.Endpoint() != "" {
+		t.Error("an unset proxy must not have a diagnostic endpoint")
+	}
+
+	raw := "socks5h://example:placeholder@[::1]:1080/path?q=sample#fragment"
+	if err := proxy.Set(raw); err != nil {
+		t.Fatal("failed to parse test URL")
+	}
+	if proxy.Endpoint() != "socks5h://[::1]:1080" || proxy.String() != raw {
+		t.Error("expected only scheme and host for display and the original URL for dialing")
+	}
 }

@@ -125,3 +125,12 @@ func TestSecret(t *testing.T) {
 	t.Parallel()
 	suite.Run(t, &SecretTestSuite{})
 }
+
+func TestSecretMissingHostError(t *testing.T) {
+	raw := mtglib.GenerateSecret("").Hex()
+	var parsed mtglib.Secret
+	err := parsed.Set(raw)
+	if err == nil || err.Error() != "hostname cannot be empty" {
+		t.Error("expected a missing hostname error without the supplied secret")
+	}
+}

@@ -134,3 +134,9 @@ func TestConfig(t *testing.T) {
 	t.Parallel()
 	suite.Run(t, &ConfigTestSuite{})
 }
+
+func (suite *ConfigTestSuite) TestInvalidSecretIsNotEchoed() {
+	var conf config.Config
+	conf.Secret.Host = "example.org" // The key is empty.
+	suite.EqualError(conf.Validate(), "invalid secret")
+}
