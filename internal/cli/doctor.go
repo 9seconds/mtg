@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net"
 	"os"
@@ -156,7 +157,7 @@ func (d *Doctor) Run(cli *CLI, version string) error {
 			return err
 		}
 
-		fmt.Printf("Validate network connectivity with proxy %s\n", url.Endpoint())
+		writeProxyHeader(os.Stdout, url)
 		everythingOK = d.checkNetwork(value) && everythingOK
 	}
 
@@ -267,6 +268,10 @@ func (d *Doctor) checkTimeSkewness() bool {
 	}
 
 	return false
+}
+
+func writeProxyHeader(w io.Writer, proxy config.TypeProxyURL) {
+	fmt.Fprintf(w, "Validate network connectivity with proxy %s\n", proxy.Endpoint()) //nolint: errcheck
 }
 
 func (d *Doctor) checkNetwork(ntw mtglib.Network) bool {

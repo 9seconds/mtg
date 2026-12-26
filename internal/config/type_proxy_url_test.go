@@ -97,7 +97,11 @@ func TestTypeProxyURL(t *testing.T) {
 }
 
 func TestProxyURLInvalidInput(t *testing.T) {
-	for _, raw := range []string{"socks5://example:placeholder@localhost:bad", "socks5:example:placeholder", "example:placeholder://localhost"} {
+	for _, raw := range []string{
+		"socks5://example:placeholder@localhost:bad",
+		"socks5:example:placeholder",
+		"placeholder://localhost",
+	} {
 		var proxy config.TypeProxyURL
 		err := proxy.Set(raw)
 		if err == nil || strings.Contains(err.Error(), "placeholder") {
@@ -108,6 +112,10 @@ func TestProxyURLInvalidInput(t *testing.T) {
 
 func TestProxyURLEndpoint(t *testing.T) {
 	var proxy config.TypeProxyURL
+	if proxy.Endpoint() != "" {
+		t.Error("an unset proxy must not have a diagnostic endpoint")
+	}
+
 	raw := "socks5h://example:placeholder@[::1]:1080/path?q=sample#fragment"
 	if err := proxy.Set(raw); err != nil {
 		t.Fatal("failed to parse test URL")
