@@ -1,7 +1,7 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"net"
 	"net/url"
 )
@@ -15,17 +15,17 @@ type TypeProxyURL struct {
 func (t *TypeProxyURL) Set(value string) error {
 	parsedURL, err := url.Parse(value)
 	if err != nil {
-		return fmt.Errorf("value is not correct URL (%s): %w", value, err)
+		return errors.New("invalid proxy URL")
 	}
 
 	if parsedURL.Host == "" {
-		return fmt.Errorf("url has to have a schema: %s", value)
+		return errors.New("proxy URL must include a host")
 	}
 
 	switch parsedURL.Scheme {
 	case "socks5", "socks5h":
 	default:
-		return fmt.Errorf("unsupported schema: %s", parsedURL.Scheme)
+		return errors.New("proxy URL must use socks5 or socks5h")
 	}
 
 	if _, _, err := net.SplitHostPort(parsedURL.Host); err != nil {
@@ -62,4 +62,12 @@ func (t TypeProxyURL) String() string {
 	}
 
 	return t.Value.String()
+}
+
+// Endpoint returns just the scheme and host for diagnostics.
+func (t TypeProxyURL) Endpoint() string {
+	if t.Value == nil {
+		return ""
+	}
+	return t.Value.Scheme + "://" + t.Value.Host
 }

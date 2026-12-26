@@ -65,7 +65,7 @@ func makeNetwork(conf *config.Config, version string) (mtglib.Network, error) {
 	for idx, v := range conf.Network.Proxies {
 		value, err := network.NewProxyNetwork(base, v.Get(nil))
 		if err != nil {
-			return nil, fmt.Errorf("cannot use %v for proxy url: %w", v.Get(nil), err)
+			return nil, fmt.Errorf("cannot use proxy %s: %w", v.Endpoint(), err)
 		}
 		proxyDialers[idx] = value
 	}
@@ -256,8 +256,6 @@ func warnDeprecatedDomainFronting(conf *config.Config, log mtglib.Logger) {
 
 func runProxy(conf *config.Config, version string) error { //nolint: funlen, cyclop
 	logger := makeLogger(conf)
-
-	logger.BindJSON("configuration", conf.String()).Debug("configuration")
 
 	warnDeprecatedDomainFronting(conf, logger)
 

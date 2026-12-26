@@ -156,7 +156,7 @@ func (d *Doctor) Run(cli *CLI, version string) error {
 			return err
 		}
 
-		fmt.Printf("Validate network connectivity with proxy %s\n", url.Get(nil))
+		fmt.Printf("Validate network connectivity with proxy %s\n", url.Endpoint())
 		everythingOK = d.checkNetwork(value) && everythingOK
 	}
 

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 )
 
@@ -91,7 +92,7 @@ func (s *Secret) Set(text string) error {
 	s.Host = string(decoded[SecretKeyLength:])
 
 	if s.Host == "" {
-		return fmt.Errorf("hostname cannot be empty: %s", text)
+		return errors.New("hostname cannot be empty")
 	}
 
 	return nil
