@@ -44,6 +44,10 @@ type Config struct {
 		ProxyProtocol TypeBool `json:"proxyProtocol"`
 	} `json:"domainFronting"`
 	Defense struct {
+		PendingHandshakes struct {
+			MaxPerIP TypeConcurrency `json:"maxPerIp"`
+			DryRun   TypeBool        `json:"dryRun"`
+		} `json:"pendingHandshakes"`
 		AntiReplay struct {
 			Optional
 
@@ -72,10 +76,10 @@ type Config struct {
 			Interval TypeDuration    `json:"interval"`
 			Count    TypeConcurrency `json:"count"`
 		} `json:"keepAlive"`
-		DOHIP           TypeIP         `json:"dohIp"`
-		DNS             TypeDNSURI     `json:"dns"`
-		Proxies         []TypeProxyURL `json:"proxies"`
-		TCPNotSentLowat TypeBytes      `json:"tcpNotSentLowat"`
+		DOHIP            TypeIP         `json:"dohIp"`
+		DNS              TypeDNSURI     `json:"dns"`
+		Proxies          []TypeProxyURL `json:"proxies"`
+		TCPNotSentLowat  TypeBytes      `json:"tcpNotSentLowat"`
 	} `json:"network"`
 	Stats struct {
 		StatsD struct {
