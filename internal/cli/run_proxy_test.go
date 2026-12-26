@@ -14,7 +14,15 @@ import (
 // historical default when the field is unset.
 func TestMakeLoggerTimeFieldFormat(t *testing.T) {
 	previousFormat := zerolog.TimeFieldFormat
-	t.Cleanup(func() { zerolog.TimeFieldFormat = previousFormat })
+	previousTimestamp := zerolog.TimestampFieldName
+	previousLevel := zerolog.LevelFieldName
+	previousGlobal := zerolog.GlobalLevel()
+	t.Cleanup(func() {
+		zerolog.TimeFieldFormat = previousFormat
+		zerolog.TimestampFieldName = previousTimestamp
+		zerolog.LevelFieldName = previousLevel
+		zerolog.SetGlobalLevel(previousGlobal)
+	})
 
 	cases := []struct {
 		name  string
