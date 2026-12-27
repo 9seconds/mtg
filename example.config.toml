@@ -252,6 +252,8 @@ handshake = "10s"
 # client-mss: 0 (default, disabled) or 48..1460.
 # client-mss-bulk: 0 or 536..65495, 1400 by default when client-mss is set;
 # 0 keeps the whole session at client-mss (client-mss must then be >= 88).
+# A nonzero client-mss-bulk, including the default, must be greater than
+# client-mss: client-mss = 1400 and above needs an explicit client-mss-bulk.
 # client-mss-bytes: how many first bytes of the server response are split.
 # 0 (default) splits the ServerHello record alone, about 130 bytes, which is
 # 2 segments at client-mss = 92; ChangeCipherSpec and the 2.5-4.7 KB of
