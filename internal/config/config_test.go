@@ -30,6 +30,15 @@ func (suite *ConfigTestSuite) TestParseBrokenToml() {
 	suite.Error(err)
 }
 
+// TOML accepts non-finite floats but the intermediate JSON representation cannot.
+func (suite *ConfigTestSuite) TestParseNonFiniteErrorRate() {
+	for _, v := range []string{"nan", "+inf", "-inf"} {
+		conf, err := config.Parse([]byte("[defense.anti-replay]\nerror-rate = " + v))
+		suite.Error(err, v)
+		suite.Nil(conf, v)
+	}
+}
+
 func (suite *ConfigTestSuite) TestParseOnlySecret() {
 	_, err := config.Parse(suite.ReadConfig("only_secret.toml"))
 	suite.Error(err)
