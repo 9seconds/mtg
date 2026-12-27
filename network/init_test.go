@@ -2,6 +2,7 @@ package network_test
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,6 @@ import (
 	"github.com/9seconds/mtg/v2/essentials"
 	"github.com/9seconds/mtg/v2/network"
 	socks5 "github.com/armon/go-socks5"
-	"github.com/mccutchen/go-httpbin/httpbin"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -36,7 +36,16 @@ type HTTPServerTestSuite struct {
 }
 
 func (suite *HTTPServerTestSuite) SetupSuite() {
-	suite.httpServer = httptest.NewServer(httpbin.NewHTTPBin().Handler())
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /get", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.HandleFunc("GET /headers", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]http.Header{"headers": r.Header}) //nolint: errcheck
+	})
+
+	suite.httpServer = httptest.NewServer(mux)
 }
 
 func (suite *HTTPServerTestSuite) TearDownSuite() {
