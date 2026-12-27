@@ -173,11 +173,11 @@ func (c *Config) validateClientMSS() error {
 			ClientMSSMin, ClientMSSMax, mss)
 	}
 
-	if c.Network.ClientMSSBulk == nil {
-		return nil
+	bulk := uint(DefaultClientMSSBulk)
+	if c.Network.ClientMSSBulk != nil {
+		bulk = c.Network.ClientMSSBulk.Get(0)
 	}
 
-	bulk := c.Network.ClientMSSBulk.Get(0)
 	if bulk != 0 && (bulk < ClientMSSBulkMin || bulk > ClientMSSBulkMax) {
 		return fmt.Errorf("network.client-mss-bulk must be 0 or %d..%d, got %d",
 			ClientMSSBulkMin, ClientMSSBulkMax, bulk)

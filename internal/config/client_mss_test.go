@@ -36,6 +36,9 @@ func TestClientMSS(t *testing.T) {
 		{name: "bulk without client-mss has no effect", network: "client-mss-bulk = 1400", wantHandshake: 0, wantBulk: 0},
 		{name: "lower bound", network: "client-mss = 48", wantHandshake: 48, wantBulk: 1400},
 		{name: "upper bounds", network: "client-mss = 1460\nclient-mss-bulk = 65495", wantHandshake: 1460, wantBulk: 65495},
+		{name: "client-mss just below the default bulk", network: "client-mss = 1399", wantHandshake: 1399, wantBulk: 1400},
+		{name: "client-mss just below the explicit default bulk", network: "client-mss = 1399\nclient-mss-bulk = 1400", wantHandshake: 1399, wantBulk: 1400},
+		{name: "bulk 0 with client-mss above the default bulk", network: "client-mss = 1460\nclient-mss-bulk = 0", wantHandshake: 1460, wantBulk: 0},
 		{name: "bulk lower bound", network: "client-mss = 92\nclient-mss-bulk = 536", wantHandshake: 92, wantBulk: 536},
 	}
 
@@ -62,6 +65,9 @@ func TestClientMSSValidation(t *testing.T) {
 		{name: "bulk below 536", network: "client-mss = 92\nclient-mss-bulk = 535", wantErr: "network.client-mss-bulk must be 0 or 536..65495"},
 		{name: "bulk above 65495", network: "client-mss = 92\nclient-mss-bulk = 65496", wantErr: "network.client-mss-bulk must be 0 or 536..65495"},
 		{name: "bulk not greater than client-mss", network: "client-mss = 1400\nclient-mss-bulk = 1400", wantErr: "must be greater than network.client-mss"},
+		{name: "client-mss equal to the default bulk", network: "client-mss = 1400", wantErr: "must be greater than network.client-mss"},
+		{name: "client-mss above the default bulk", network: "client-mss = 1460", wantErr: "must be greater than network.client-mss"},
+		{name: "client-mss above the explicit default bulk", network: "client-mss = 1460\nclient-mss-bulk = 1400", wantErr: "must be greater than network.client-mss"},
 		{name: "bulk 0 and client-mss below the kernel minimum", network: "client-mss = 60\nclient-mss-bulk = 0", wantErr: "at least 88"},
 	}
 
