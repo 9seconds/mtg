@@ -38,8 +38,8 @@ func (suite *LoadBalancedSocks5TestSuite) SetupTest() {
 }
 
 func (suite *LoadBalancedSocks5TestSuite) TearDownSuite() {
-	suite.Socks5ServerTestSuite.SetupSuite()
-	suite.HTTPServerTestSuite.SetupSuite()
+	suite.Socks5ServerTestSuite.TearDownSuite()
+	suite.HTTPServerTestSuite.TearDownSuite()
 }
 
 func (suite *LoadBalancedSocks5TestSuite) TestIncorrectURL() {
