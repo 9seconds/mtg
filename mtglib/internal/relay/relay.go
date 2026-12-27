@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 
 	"github.com/9seconds/mtg/v2/essentials"
 )
@@ -26,29 +27,34 @@ func Relay(ctx context.Context, log Logger, telegramConn, clientConn essentials.
 	go func() {
 		defer close(closeChan)
 
-		pump(log, telegramConn, clientConn, "client -> telegram")
+		pump(log, cancel, telegramConn, clientConn, "client -> telegram")
 	}()
 
-	pump(log, clientConn, telegramConn, "telegram -> client")
+	pump(log, cancel, clientConn, telegramConn, "telegram -> client")
 
 	<-closeChan
 }
 
-func pump(log Logger, src, dst essentials.Conn, direction string) {
+func pump(log Logger, cancel context.CancelFunc, dst, src essentials.Conn, direction string) {
 	buf := acquireBuffer()
 	defer releaseBuffer(buf)
 
-	defer src.CloseRead()  //nolint: errcheck
-	defer dst.CloseWrite() //nolint: errcheck
+	defer src.CloseRead() //nolint: errcheck
 
-	n, err := io.CopyBuffer(src, dst, *buf)
-
-	switch {
-	case err == nil:
-		log.Printf("%s has been finished", direction)
-	case errors.Is(err, io.EOF):
-		log.Printf("%s has been finished because of EOF. Written %d bytes", direction, n)
-	default:
+	// EOF on src only finishes this direction. The peer may still send a reply.
+	n, err := io.CopyBuffer(dst, src, *buf)
+	if err != nil {
+		// A failed copy must also unblock the opposite direction.
+		cancel()
 		log.Printf("%s has been finished (written %d bytes): %v", direction, n, err)
+	} else {
+		log.Printf("%s has been finished", direction)
+	}
+
+	if err := dst.CloseWrite(); err != nil {
+		cancel()
+		if !errors.Is(err, net.ErrClosed) {
+			log.Printf("%s: cannot close write side: %v", direction, err)
+		}
 	}
 }
